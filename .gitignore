@@ -1,0 +1,6 @@
+
+/ui-design/node_modules
+/ui-design/dist
+/ui-design/.vite
+/ui-design/.env
+*.zip

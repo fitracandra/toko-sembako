@@ -1,0 +1,63 @@
+version: '3.8'
+
+services:
+  # 1. Aplikasi Toko Sembako - Laravel PHP-FPM
+  sembako_app:
+    build:
+      context: ./php
+      dockerfile: Dockerfile
+    image: sembako_platform:8.4
+    container_name: sembako_core
+    restart: unless-stopped
+    working_dir: /var/www
+    volumes:
+      - ./src:/var/www
+      - ./php/www.conf:/usr/local/etc/php-fpm.d/www.conf
+    depends_on:
+      taniverse_db:
+        condition: service_healthy
+    networks:
+      - sembako_mesh
+
+  # 2. Web Server Toko Sembako - Nginx
+  sembako_web:
+    image: nginx:alpine
+    container_name: sembako_nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./src:/var/www
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - sembako_app
+    networks:
+      - sembako_mesh
+
+  # 3. Database PostgreSQL
+  # Nama service tetap taniverse_db agar cocok dengan DB_HOST di .env Laravel
+  taniverse_db:
+    image: postgres:16-alpine
+    container_name: sembako_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-taniverse_db}
+      POSTGRES_USER: ${DB_USER:-djambred}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-p455w0rd1!.}
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./db/postgresql_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-djambred} -d $${POSTGRES_DB:-taniverse_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - sembako_mesh
+
+networks:
+  sembako_mesh:
+    name: sembako_mesh
+    driver: bridge
