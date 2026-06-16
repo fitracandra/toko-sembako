@@ -4,3 +4,10 @@
 /ui-design/.vite
 /ui-design/.env
 *.zip
+
+/db/postgresql_data
+/ui-design/node_modules
+/ui-design/dist
+/ui-design/.vite
+*.zip
+*.Zone.Identifier
